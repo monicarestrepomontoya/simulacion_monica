@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador de Modelo de Áreas para Factorización</title>
+    <style>
+        :root {
+            --bg-color: #f8fafc;
+            --card-bg: #ffffff;
+            --primary: #4f46e5;
+            --primary-hover: #4338ca;
+            --tile-a2: #3b82f6;
+            --tile-a2-border: #1d4ed8;
+            --tile-a: #f59e0b;
+            --tile-a-border: #b45309;
+            --tile-1: #10b981;
+            --tile-1-border: #047857;
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+            --error-bg: #fef2f2;
+            --error-border: #fca5a5;
+            --error-text: #991b1b;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            padding: 2rem 1rem;
+            display: flex;
+            justify-content: center;
+        }
+
+        .container {
+            max-width: 900px;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        header {
+            text-align: center;
+        }
+
+        header h1 {
+            font-size: 1.875rem;
+            font-weight: 700;
+            color: var(--text-main);
+        }
+
+        header p {
+            color: var(--text-muted);
+            margin-top: 0.25rem;
+        }
+
+        .card {
+            background: var(--card-bg);
+            border-radius: 0.75rem;
+            padding: 1.5rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1rem;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .input-group-container {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 1.25rem;
+            font-weight: 600;
+        }
+
+        .input-field {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .input-field label {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            margin-bottom: 0.25rem;
+            font-weight: normal;
+        }
+
+        input[type="number"] {
+            width: 70px;
+            padding: 0.5rem;
+            border: 2px solid #e2e8f0;
+            border-radius: 0.375rem;
+            font-size: 1.125rem;
+            text-align: center;
+            font-weight: bold;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        input[type="number"]:focus {
+            border-color: var(--primary);
+        }
+
+        .presets {
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+
+        .btn-preset {
+            background-color: #f1f5f9;
+            border: 1px solid #cbd5e1;
+            padding: 0.375rem 0.75rem;
+            border-radius: 0.375rem;
+            cursor: pointer;
+            font-size: 0.875rem;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+
+        .btn-preset:hover {
+            background-color: #e2e8f0;
+            border-color: #94a3b8;
+        }
+
+        .inventory {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+        }
+
+        .tile-badge {
+            display: flex;
+            align-items: center;
+            padding: 0.75rem 1rem;
+            border-radius: 0.5rem;
+            gap: 0.75rem;
+            font-weight: 600;
+        }
+
+        .tile-badge.a2 { background-color: #eff6ff; color: #1e40af; border: 1px solid #bfdbfe; }
+        .tile-badge.a  { background-color: #fffbeb; color: #92400e; border: 1px solid #fde68a; }
+        .tile-badge.u1 { background-color: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; }
+
+        .tile-icon {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 0.25rem;
+            font-weight: bold;
+            color: white;
+            font-size: 0.875rem;
+        }
+        .icon-a2 { width: 32px; height: 32px; background-color: var(--tile-a2); border: 1px solid var(--tile-a2-border); }
+        .icon-a  { width: 32px; height: 18px; background-color: var(--tile-a);  border: 1px solid var(--tile-a-border); }
+        .icon-1  { width: 18px; height: 18px; background-color: var(--tile-1);  border: 1px solid var(--tile-1-border); }
+
+        .result-banner {
+            font-size: 1.25rem;
+            font-weight: 700;
+            text-align: center;
+            padding: 1rem;
+            border-radius: 0.5rem;
+        }
+
+        .result-banner.success {
+            background-color: #f0fdf4;
+            color: #166534;
+            border: 1px solid #bbf7d0;
+        }
+
+        .result-banner.error {
+            background-color: var(--error-bg);
+            color: var(--error-text);
+            border: 1px solid var(--error-border);
+            text-align: left;
+            font-weight: normal;
+            font-size: 1rem;
+        }
+
+        .canvas-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow-x: auto;
+            padding: 1rem;
+            min-height: 250px;
+        }
+
+        svg text {
+            user-select: none;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>Modelo de Áreas para Factorización</h1>
+        <p>Construcción geométrica de polinomios de la forma <i>a² + pa + q</i></p>
+    </header>
+
+    <!-- Controles -->
+    <div class="card">
+        <div class="controls">
+            <div class="input-group-container">
+                <span>a² +</span>
+                <div class="input-field">
+                    <label for="pVal">p (entero)</label>
+                    <input type="number" id="pVal" value="5" min="1" max="20">
+                </div>
+                <span>a +</span>
+                <div class="input-field">
+                    <label for="qVal">q (entero)</label>
+                    <input type="number" id="qVal" value="6" min="1" max="50">
+                </div>
+            </div>
+
+            <div class="presets">
+                <span style="font-size: 0.85rem; color: var(--text-muted); align-self: center;">Ejemplos:</span>
+                <button class="btn-preset" onclick="setPreset(5, 6)">a² + 5a + 6</button>
+                <button class="btn-preset" onclick="setPreset(4, 4)">a² + 4a + 4</button>
+                <button class="btn-preset" onclick="setPreset(6, 5)">a² + 6a + 5</button>
+                <button class="btn-preset" onclick="setPreset(3, 5)">a² + 3a + 5 (imposible)</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recuento de Fichas -->
+    <div class="card">
+        <h3 style="font-size: 1rem; margin-bottom: 0.75rem; color: var(--text-muted);">Fichas Requeridas</h3>
+        <div class="inventory">
+            <div class="tile-badge a2">
+                <div class="tile-icon icon-a2">a²</div>
+                <span>1 ficha de a²</span>
+            </div>
+            <div class="tile-badge a">
+                <div class="tile-icon icon-a">a</div>
+                <span id="countA">5 fichas de a</span>
+            </div>
+            <div class="tile-badge u1">
+                <div class="tile-icon icon-1">1</div>
+                <span id="count1">6 fichas de 1</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Resultado / Factorización -->
+    <div id="resultBanner" class="result-banner success">
+        a² + 5a + 6 = (a + 3)(a + 2)
+    </div>
+
+    <!-- Área de la representación gráfica -->
+    <div class="card">
+        <div class="canvas-container" id="svgContainer">
+            <!-- El SVG se genera dinámicamente desde JS -->
+        </div>
+    </div>
+</div>
+
+<script>
+    const pInput = document.getElementById('pVal');
+    const qInput = document.getElementById('qVal');
+    const countA = document.getElementById('countA');
+    const count1 = document.getElementById('count1');
+    const resultBanner = document.getElementById('resultBanner');
+    const svgContainer = document.getElementById('svgContainer');
+
+    pInput.addEventListener('input', update);
+    qInput.addEventListener('input', update);
+
+    function setPreset(p, q) {
+        pInput.value = p;
+        qInput.value = q;
+        update();
+    }
+
+    function update() {
+        const p = parseInt(pInput.value) || 0;
+        const q = parseInt(qInput.value) || 0;
+
+        // Actualizar inventario
+        countA.textContent = `${p} ficha${p !== 1 ? 's' : ''} de a`;
+        count1.textContent = `${q} ficha${q !== 1 ? 's' : ''} de 1`;
+
+        if (p <= 0 || q <= 0) {
+            showError("Por favor, introduce coeficientes enteros positivos (p > 0, q > 0).");
+            return;
+        }
+
+        // Buscar factores enteros positivos x e y tales que x + y = p y x * y = q
+        const factors = findFactorPair(p, q);
+
+        if (factors) {
+            const { x, y } = factors;
+            resultBanner.className = "result-banner success";
+            resultBanner.innerHTML = `<b>Factorización:</b> a² + ${p}a + ${q} = <strong>(a + ${x})(a + ${y})</strong>`;
+            renderAreaModel(x, y, p, q);
+        } else {
+            showError(`❌ <b>No es posible organizar las fichas en un rectángulo exacto.</b><br>
+                       No existen dos números enteros positivos <i>x</i> e <i>y</i> que cumplan simultáneamente que:<br>
+                       • <i>x + y = ${p}</i> (coeficiente de <i>a</i>)<br>
+                       • <i>x · y = ${q}</i> (término independiente)`);
+            svgContainer.innerHTML = '';
+        }
+    }
+
+    function findFactorPair(p, q) {
+        // Resolver t^2 - pt + q = 0 => Discriminante D = p^2 - 4q
+        const D = p * p - 4 * q;
+        if (D < 0) return null;
+
+        const sqrtD = Math.round(Math.sqrt(D));
+        if (sqrtD * sqrtD !== D) return null; // No es raíz entera
+
+        const x = (p + sqrtD) / 2;
+        const y = (p - sqrtD) / 2;
+
+        if (Number.isInteger(x) && Number.isInteger(y) && x > 0 && y > 0) {
+            return { x, y };
+        }
+        return null;
+    }
+
+    function showError(msg) {
+        resultBanner.className = "result-banner error";
+        resultBanner.innerHTML = msg;
+    }
+
+    function renderAreaModel(x, y, p, q) {
+        // Escalas gráficas en px
+        const scaleA = 100; // tamaño del lado 'a'
+        const scale1 = 28;  // tamaño de 1 unidad
+        
+        const rectW = scaleA + x * scale1;
+        const rectH = scaleA + y * scale1;
+
+        const margin = 70; // Espacio para cotas y etiquetas
+        const svgW = rectW + margin * 2;
+        const svgH = rectH + margin * 2;
+
+        let svg = `<svg width="${svgW}" height="${svgH}" viewBox="0 0 ${svgW} ${svgH}">`;
+        
+        // Grupo desplazado por el margen
+        svg += `<g transform="translate(${margin}, ${margin})">`;
+
+        // 1. Cuadrado a^2 (arriba a la izquierda)
+        svg += `<rect x="0" y="0" width="${scaleA}" height="${scaleA}" fill="#3b82f6" stroke="#1d4ed8" stroke-width="2" rx="2"/>`;
+        svg += `<text x="${scaleA/2}" y="${scaleA/2}" fill="#ffffff" font-size="18" font-weight="bold" text-anchor="middle" dominant-baseline="middle">a²</text>`;
+
+        // 2. Fichas 'a' en la parte superior derecha (x columnas)
+        for (let i = 0; i < x; i++) {
+            const posX = scaleA + i * scale1;
+            svg += `<rect x="${posX}" y="0" width="${scale1}" height="${scaleA}" fill="#f59e0b" stroke="#b45309" stroke-width="1.5" rx="1"/>`;
+            svg += `<text x="${posX + scale1/2}" y="${scaleA/2}" fill="#ffffff" font-size="13" font-weight="bold" text-anchor="middle" dominant-baseline="middle">a</text>`;
+        }
+
+        // 3. Fichas 'a' en la parte inferior izquierda (y filas)
+        for (let j = 0; j < y; j++) {
+            const posY = scaleA + j * scale1;
+            svg += `<rect x="0" y="${posY}" width="${scaleA}" height="${scale1}" fill="#f59e0b" stroke="#b45309" stroke-width="1.5" rx="1"/>`;
+            svg += `<text x="${scaleA/2}" y="${posY + scale1/2}" fill="#ffffff" font-size="13" font-weight="bold" text-anchor="middle" dominant-baseline="middle">a</text>`;
+        }
+
+        // 4. Fichas '1' en la esquina inferior derecha (x * y cuadrícula)
+        for (let i = 0; i < x; i++) {
+            for (let j = 0; j < y; j++) {
+                const posX = scaleA + i * scale1;
+                const posY = scaleA + j * scale1;
+                svg += `<rect x="${posX}" y="${posY}" width="${scale1}" height="${scale1}" fill="#10b981" stroke="#047857" stroke-width="1" rx="1"/>`;
+                svg += `<text x="${posX + scale1/2}" y="${posY + scale1/2}" fill="#ffffff" font-size="11" font-weight="bold" text-anchor="middle" dominant-baseline="middle">1</text>`;
+            }
+        }
+
+        // --- CORTAS Y ETIQUETAS DE DIMENSIONES ---
+
+        // Dimensión Superior (Base)
+        svg += `<line x1="0" y1="-15" x2="${rectW}" y2="-15" stroke="#334155" stroke-width="2" />`;
+        svg += `<line x1="0" y1="-20" x2="0" y2="-10" stroke="#334155" stroke-width="2" />`;
+        svg += `<line x1="${rectW}" y1="-20" x2="${rectW}" y2="-10" stroke="#334155" stroke-width="2" />`;
+        svg += `<text x="${rectW / 2}" y="-25" fill="#0f172a" font-size="15" font-weight="bold" text-anchor="middle">Base = a + ${x}</text>`;
+
+        // Detalle tramos base
+        svg += `<text x="${scaleA / 2}" y="-2" fill="#64748b" font-size="12" text-anchor="middle">a</text>`;
+        svg += `<text x="${scaleA + (x * scale1) / 2}" y="-2" fill="#64748b" font-size="12" text-anchor="middle">${x}</text>`;
+
+        // Dimensión Izquierda (Altura)
+        svg += `<line x1="-15" y1="0" x2="-15" y2="${rectH}" stroke="#334155" stroke-width="2" />`;
+        svg += `<line x1="-20" y1="0" x2="-10" y2="0" stroke="#334155" stroke-width="2" />`;
+        svg += `<line x1="-20" y1="${rectH}" x2="-10" y2="${rectH}" stroke="#334155" stroke-width="2" />`;
+        svg += `<text x="-25" y="${rectH / 2}" fill="#0f172a" font-size="15" font-weight="bold" text-anchor="middle" transform="rotate(-90, -25, ${rectH / 2})">Altura = a + ${y}</text>`;
+
+        // Detalle tramos altura
+        svg += `<text x="-4" y="${scaleA / 2}" fill="#64748b" font-size="12" text-anchor="end" dominant-baseline="middle">a</text>`;
+        svg += `<text x="-4" y="${scaleA + (y * scale1) / 2}" fill="#64748b" font-size="12" text-anchor="end" dominant-baseline="middle">${y}</text>`;
+
+        svg += `</g></svg>`;
+
+        svgContainer.innerHTML = svg;
+    }
+
+    // Inicializar simulación por defecto
+    update();
+</script>
+
+</body>
+</html>
